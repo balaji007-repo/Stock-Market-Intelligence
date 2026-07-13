@@ -1,6 +1,15 @@
-@tailwind base;
-@tailwind components;
-@tailwind utilities;
+@import "tailwindcss";
+
+@theme {
+  --color-background: #0a0a1a;
+  --color-surface: #14142b;
+  --color-primary: #6C63FF;
+  --color-accent: #4DFFB5;
+  --color-muted: #8b8b9d;
+  --color-warning: #FFB84D;
+  --color-danger: #FF4D4D;
+  --font-sans: "Inter", system-ui, sans-serif;
+}
 
 @layer base {
   body {
@@ -8,7 +17,6 @@
   }
 }
 
-/* Custom premium styling */
-.glass-panel {
+@utility glass-panel {
   @apply bg-surface/80 backdrop-blur-md border border-white/10 rounded-xl shadow-xl;
 }
