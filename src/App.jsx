@@ -6,6 +6,16 @@ import Compare from './components/Compare'
 
 function App() {
   const [activeTab, setActiveTab] = useState('dashboard')
+  const [searchSymbol, setSearchSymbol] = useState('AAPL')
+  const [searchInput, setSearchInput] = useState('')
+
+  const handleSearch = (e) => {
+    if (e.key === 'Enter' && searchInput.trim()) {
+      setSearchSymbol(searchInput.trim().toUpperCase())
+      setActiveTab('dashboard') // switch to dashboard to view the searched stock
+      setSearchInput('')
+    }
+  }
 
   return (
     <div className="flex h-screen overflow-hidden">
@@ -32,7 +42,10 @@ function App() {
             <Search className="absolute left-3 top-1/2 -translate-y-1/2 text-muted" size={18} />
             <input 
               type="text" 
-              placeholder="Search stocks (e.g., AAPL)..." 
+              value={searchInput}
+              onChange={(e) => setSearchInput(e.target.value)}
+              onKeyDown={handleSearch}
+              placeholder="Search stocks (e.g., TSLA) + Enter..." 
               className="bg-background border border-white/10 rounded-full py-2 pl-10 pr-4 w-80 focus:outline-none focus:border-primary transition-colors text-sm"
             />
           </div>
@@ -40,11 +53,11 @@ function App() {
 
         {/* Content Area */}
         <div className="flex-1 overflow-auto p-8">
-          <div className="max-w-6xl mx-auto space-y-6">
+          <div className="max-w-7xl mx-auto space-y-6">
             <h1 className="text-3xl font-bold">Welcome back, Investor</h1>
-            <p className="text-muted">Search for a stock above or view your portfolio performance.</p>
+            <p className="text-muted">Currently viewing: <strong className="text-primary">{searchSymbol}</strong></p>
             
-            {activeTab === 'dashboard' && <Dashboard />}
+            {activeTab === 'dashboard' && <Dashboard symbol={searchSymbol} />}
             {activeTab === 'portfolio' && <Portfolio />}
             {activeTab === 'compare' && <Compare />}
             {activeTab !== 'dashboard' && activeTab !== 'portfolio' && activeTab !== 'compare' && (
