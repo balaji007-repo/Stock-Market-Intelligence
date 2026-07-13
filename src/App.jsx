@@ -1,5 +1,6 @@
 import { useState } from 'react'
-import { LineChart, LayoutDashboard, Briefcase, Settings, Search } from 'lucide-react'
+import { LineChart as LineChartIcon, LayoutDashboard, Briefcase, Settings, Search } from 'lucide-react'
+import Dashboard from './components/Dashboard'
 
 function App() {
   const [activeTab, setActiveTab] = useState('dashboard')
@@ -15,7 +16,7 @@ function App() {
         <nav className="flex flex-col w-full px-4 gap-2">
           <NavItem icon={<LayoutDashboard size={20} />} label="Dashboard" active={activeTab === 'dashboard'} onClick={() => setActiveTab('dashboard')} />
           <NavItem icon={<Briefcase size={20} />} label="Portfolio" active={activeTab === 'portfolio'} onClick={() => setActiveTab('portfolio')} />
-          <NavItem icon={<LineChart size={20} />} label="Compare" active={activeTab === 'compare'} onClick={() => setActiveTab('compare')} />
+          <NavItem icon={<LineChartIcon size={20} />} label="Compare" active={activeTab === 'compare'} onClick={() => setActiveTab('compare')} />
           <NavItem icon={<Settings size={20} />} label="Settings" active={activeTab === 'settings'} onClick={() => setActiveTab('settings')} />
         </nav>
       </aside>
@@ -41,10 +42,12 @@ function App() {
             <h1 className="text-3xl font-bold">Welcome back, Investor</h1>
             <p className="text-muted">Search for a stock above or view your portfolio performance.</p>
             
-            {/* Placeholder for content based on activeTab */}
-            <div className="h-96 glass-panel flex items-center justify-center text-muted">
-              {activeTab} content will go here.
-            </div>
+            {activeTab === 'dashboard' && <Dashboard />}
+            {activeTab !== 'dashboard' && (
+              <div className="h-96 glass-panel flex items-center justify-center text-muted">
+                {activeTab} content will go here.
+              </div>
+            )}
           </div>
         </div>
       </main>
