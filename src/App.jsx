@@ -1,6 +1,7 @@
 import { useState } from 'react'
 import { LineChart as LineChartIcon, LayoutDashboard, Briefcase, Settings, Search } from 'lucide-react'
 import Dashboard from './components/Dashboard'
+import Portfolio from './components/Portfolio'
 
 function App() {
   const [activeTab, setActiveTab] = useState('dashboard')
@@ -43,7 +44,8 @@ function App() {
             <p className="text-muted">Search for a stock above or view your portfolio performance.</p>
             
             {activeTab === 'dashboard' && <Dashboard />}
-            {activeTab !== 'dashboard' && (
+            {activeTab === 'portfolio' && <Portfolio />}
+            {activeTab !== 'dashboard' && activeTab !== 'portfolio' && (
               <div className="h-96 glass-panel flex items-center justify-center text-muted">
                 {activeTab} content will go here.
               </div>
