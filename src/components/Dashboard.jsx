@@ -2,6 +2,7 @@ import React, { useState, useEffect } from 'react'
 import { LineChart, Line, XAxis, YAxis, CartesianGrid, Tooltip, ResponsiveContainer } from 'recharts'
 import { TrendingUp, TrendingDown, DollarSign, Activity, FileText, Bot, Loader2 } from 'lucide-react'
 import { fetchQuote, fetchProfile, fetchNews, fetchCandles } from '../services/api'
+import { generateInvestmentDecision } from '../services/llm'
 
 export default function Dashboard({ symbol = 'AAPL' }) {
   const [loading, setLoading] = useState(true)
@@ -9,10 +10,14 @@ export default function Dashboard({ symbol = 'AAPL' }) {
   const [profile, setProfile] = useState(null)
   const [news, setNews] = useState([])
   const [chartData, setChartData] = useState([])
+  
+  const [aiDecision, setAiDecision] = useState(null)
+  const [aiLoading, setAiLoading] = useState(true)
 
   useEffect(() => {
     const loadData = async () => {
       setLoading(true)
+      setAiLoading(true)
       try {
         const [quoteData, profileData, newsData, candleData] = await Promise.all([
           fetchQuote(symbol),
@@ -25,8 +30,18 @@ export default function Dashboard({ symbol = 'AAPL' }) {
         setProfile(profileData)
         setNews(newsData)
         setChartData(candleData)
+
+        // Once data is loaded, kick off the LLM analysis asynchronously
+        generateInvestmentDecision(symbol, quoteData, profileData, newsData)
+          .then(decision => {
+            setAiDecision(decision)
+            setAiLoading(false)
+          })
+
       } catch (err) {
         console.error("Failed to load dashboard data:", err)
+        setLoading(false)
+        setAiLoading(false)
       } finally {
         setLoading(false)
       }
@@ -54,6 +69,9 @@ export default function Dashboard({ symbol = 'AAPL' }) {
   }
 
   const isPositive = quote?.d >= 0
+  // Determine if the AI decision is positive based on the text
+  const isAiBullish = aiDecision?.decision?.toUpperCase().includes('BUY') || aiDecision?.decision?.toUpperCase().includes('BULLISH')
+  const isAiBearish = aiDecision?.decision?.toUpperCase().includes('SELL') || aiDecision?.decision?.toUpperCase().includes('BEARISH')
 
   return (
     <div className="space-y-6 animate-in fade-in duration-500">
@@ -124,25 +142,38 @@ export default function Dashboard({ symbol = 'AAPL' }) {
         {/* NLP & News Section */}
         <div className="xl:col-span-1 space-y-6 flex flex-col">
           {/* Detailed NLP Decision */}
-          <div className="glass-panel p-6 flex-1">
+          <div className="glass-panel p-6 flex-1 relative overflow-hidden">
             <h3 className="text-lg font-bold flex items-center gap-2 mb-4">
               <span className="bg-primary/20 text-primary p-1.5 rounded-lg"><Bot size={18}/></span>
-              AI Investment Decision (Simulated)
+              Gemini AI Analysis
             </h3>
-            <div className="space-y-4 text-sm text-gray-300 leading-relaxed">
-              <p>
-                Based on real-time data integration, <strong className="text-primary">{symbol}</strong> is currently trading at <strong className="text-white">{formatCurrency(quote?.c)}</strong>. The stock is {isPositive ? 'up' : 'down'} {Math.abs(quote?.dp || 0).toFixed(2)}% today.
-              </p>
+            
+            {aiLoading ? (
+              <div className="absolute inset-0 flex flex-col items-center justify-center bg-surface/50 backdrop-blur-sm z-10 gap-3">
+                <Loader2 className="animate-spin text-primary" size={32} />
+                <p className="text-sm text-primary animate-pulse font-medium">Analyzing market data & news...</p>
+              </div>
+            ) : null}
+
+            <div className={`space-y-4 text-sm text-gray-300 leading-relaxed ${aiLoading ? 'opacity-20 blur-sm' : 'opacity-100 transition-all duration-500'}`}>
+              <p>{aiDecision?.overview || "Analysis unavailable."}</p>
+              
               <div className="bg-white/5 p-4 rounded-lg border border-white/10">
-                <p className="font-semibold text-white mb-2">Company Overview:</p>
+                <p className="font-semibold text-white mb-2">Key Drivers:</p>
                 <ul className="list-disc pl-4 space-y-1 text-muted">
-                  <li>Industry: {profile?.finnhubIndustry || 'N/A'}</li>
-                  <li>Exchange: {profile?.exchange || 'N/A'}</li>
-                  <li>IPO Date: {profile?.ipo || 'N/A'}</li>
+                  {aiDecision?.drivers?.map((driver, idx) => (
+                    <li key={idx}>{driver}</li>
+                  ))}
+                  {!aiDecision?.drivers && <li>No drivers identified.</li>}
                 </ul>
               </div>
-              <p className={`font-semibold mt-4 p-3 rounded-lg border ${isPositive ? 'text-accent bg-accent/10 border-accent/20' : 'text-danger bg-danger/10 border-danger/20'}`}>
-                Momentum: {isPositive ? 'POSITIVE (Short-Term)' : 'NEGATIVE (Short-Term)'}
+              
+              <p className={`font-semibold mt-4 p-3 rounded-lg border text-center ${
+                isAiBullish ? 'text-accent bg-accent/10 border-accent/20' : 
+                isAiBearish ? 'text-danger bg-danger/10 border-danger/20' : 
+                'text-warning bg-warning/10 border-warning/20'
+              }`}>
+                Decision: {aiDecision?.decision || "HOLD"}
               </p>
             </div>
           </div>
@@ -194,3 +225,4 @@ function MetricCard({ title, value, change, isPositive, icon }) {
     </div>
   )
 }
+

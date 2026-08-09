@@ -60,30 +60,28 @@ export const fetchNews = async (symbol) => {
 
 export const fetchCandles = async (symbol) => {
   try {
-    // Fetch last 1 day of intraday data, 15 min resolution
-    // Note: Free tier of Finnhub limits intraday data, so we might need to use daily data (resolution 'D') for the last month to be safe.
-    const today = Math.floor(Date.now() / 1000)
-    const thirtyDaysAgo = today - (30 * 24 * 60 * 60)
+    // We use a CORS proxy because Yahoo Finance blocks direct browser access
+    const yahooUrl = `https://query1.finance.yahoo.com/v8/finance/chart/${symbol.toUpperCase()}?range=1mo&interval=1d`
+    const proxyUrl = `https://api.allorigins.win/raw?url=${encodeURIComponent(yahooUrl)}`
     
-    const response = await apiClient.get('/stock/candle', {
-      params: { 
-        symbol: symbol.toUpperCase(),
-        resolution: 'D',
-        from: thirtyDaysAgo,
-        to: today
+    const response = await axios.get(proxyUrl)
+    
+    if (response.data && response.data.chart && response.data.chart.result) {
+      const result = response.data.chart.result[0]
+      const timestamps = result.timestamp
+      const closePrices = result.indicators.quote[0].close
+      
+      if (timestamps && closePrices) {
+        // Format data for recharts
+        return timestamps.map((timestamp, index) => ({
+          time: new Date(timestamp * 1000).toLocaleDateString(undefined, { month: 'short', day: 'numeric' }),
+          price: closePrices[index]
+        })).filter(item => item.price !== null) // filter out days with null closing prices
       }
-    })
-    
-    if (response.data.s === 'ok') {
-      // Format data for recharts
-      return response.data.t.map((timestamp, index) => ({
-        time: new Date(timestamp * 1000).toLocaleDateString(undefined, { month: 'short', day: 'numeric' }),
-        price: response.data.c[index]
-      }))
     }
     return []
   } catch (error) {
-    console.error(`Error fetching candles for ${symbol}:`, error)
+    console.error(`Error fetching Yahoo Finance candles for ${symbol}:`, error)
     return []
   }
 }
